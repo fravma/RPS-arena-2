@@ -33,7 +33,10 @@ export default function Home() {
     <main>
       <header className="topbar">
         <span className="brand">RPS Arena</span>
-        <a href="/solo">Jouer en solo contre des bots →</a>
+        <span className="chips">
+          <a href="/agents">Faire jouer une IA →</a>
+          <a href="/solo">Jouer en solo →</a>
+        </span>
       </header>
 
       <section className="hero">

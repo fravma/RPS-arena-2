@@ -44,4 +44,5 @@ Agents lancés par le jeu (T4), comparaison automatique de stratégies (T4), cla
 ## Décisions du PM (30/11)
 1. Timer : mesuré avec un vrai agent dès la première tâche ; le PM décidera ensuite d'allonger ou non le timer pour tous.
 2. Bots simples abandonnés au profit des agents.
-3. Leviers de rapidité côté joueur (autorisation permanente du connecteur, skill.md court, modèle plus petit) expliqués sur la page « Agents IA ».
+3. Mesure du 30/11 (Opus 5.5, effort moyen, jeu au hasard) : environ 4 s par manche, 5,6 s de marge en moyenne. Décision : garder 10 s, remesurer avec les vrais skill.md du PM à la vérification.
+4. Leviers de rapidité côté joueur (autorisation permanente du connecteur, skill.md court, modèle plus petit) expliqués sur la page « Agents IA ».

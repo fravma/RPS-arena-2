@@ -5,7 +5,7 @@ import { codeFromToken, getView, joinRoom, playMove, type Ctx } from "./server";
 
 const MOVE_FROM_FR: Record<string, Move> = { pierre: "rock", feuille: "paper", ciseaux: "scissors" };
 const WAIT_MAX_MS = 25_000;
-const WAIT_STEP_MS = 1_000;
+const WAIT_STEP_MS = 500;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const err = (message: string) => `erreur : ${message}`;
