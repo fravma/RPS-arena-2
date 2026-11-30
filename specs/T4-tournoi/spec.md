@@ -39,6 +39,8 @@ Critère de démo b : deux skill.md différents s'affrontent, et on montre leque
    Étant donné un tournoi terminé, quand je recharge la page sans code, alors je vois le dernier résultat (classement, verdict, coût) sans rien relancer.
 9. **Panne en cours de tournoi**
    Étant donné un agent qui ne renvoie pas de coup valide, alors il ne joue pas cette manche (0 point, comme un humain absent) et le tournoi continue. Étant donné le crédit épuisé ou le plafond atteint, alors le tournoi s'arrête et affiche le résultat partiel, son coût et la raison de l'arrêt.
+10. **Détail des manches** (ajouté par le PM le 30/11, pour vérifier)
+   Étant donné un tournoi terminé, quand je choisis une partie, alors je vois chaque manche : modificateur, coup et points de chaque stratégie, total de la partie.
 
 ## Expérience (UX/UI)
 - Même style que le reste du jeu (maemi-studio).
