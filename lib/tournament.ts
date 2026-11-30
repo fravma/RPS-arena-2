@@ -30,7 +30,7 @@ export interface AgentState {
 }
 
 /** Choisit le coup d'une stratégie. move = null si la réponse n'est pas un coup valide. Lève une erreur si l'API refuse (crédit épuisé). */
-export type Chooser = (strategyId: string, state: AgentState) => Promise<{ move: Move | null; usage: Usage }>;
+export type Chooser = (strategyId: string, state: AgentState) => Promise<{ move: Move | null; usage: Usage; raw?: string }>;
 
 export interface GameResult {
   rounds: PlayedRound[];
@@ -39,6 +39,7 @@ export interface GameResult {
   calls: number;
   usage: Usage;
   invalid: number; // manches sans coup valide
+  invalidSamples: string[]; // quelques réponses invalides, pour comprendre (5 au plus)
 }
 
 export async function playGame(strategies: Strategy[], modifiers: Modifier[], choose: Chooser): Promise<GameResult> {
@@ -46,6 +47,7 @@ export async function playGame(strategies: Strategy[], modifiers: Modifier[], ch
   const usage: Usage = { input: 0, output: 0 };
   let calls = 0;
   let invalid = 0;
+  const invalidSamples: string[] = [];
 
   for (let r = 0; r < ROUNDS; r++) {
     const state: AgentState = {
@@ -63,14 +65,17 @@ export async function playGame(strategies: Strategy[], modifiers: Modifier[], ch
       usage.input += a.usage.input;
       usage.output += a.usage.output;
       calls++;
-      if (!a.move) invalid++;
+      if (!a.move) {
+        invalid++;
+        if (invalidSamples.length < 5) invalidSamples.push(a.raw ?? "");
+      }
     });
     rounds.push({ modifier: modifiers[r], moves, points: scoreRound(moves, modifiers[r]) });
   }
 
   const totals = sumTotals(rounds.map((x) => x.points));
   for (const s of strategies) totals[s.id] ??= 0;
-  return { rounds, totals, winners: topPlayers(totals), calls, usage, invalid };
+  return { rounds, totals, winners: topPlayers(totals), calls, usage, invalid, invalidSamples };
 }
 
 export interface RankingRow {
@@ -110,8 +115,8 @@ export function costUsd(u: Usage): number {
   return (u.input * PRICE_PER_MILLION.input + u.output * PRICE_PER_MILLION.output) / 1_000_000;
 }
 
-/** Hypothèse par appel, remplacée par la mesure réelle à la tâche 2. */
-export const ESTIMATED_USAGE_PER_CALL: Usage = { input: 1500, output: 50 };
+/** Mesure réelle du 30/11 (300 appels sur la preview) : environ 580 tokens lus et 7 écrits par appel. Arrondi au-dessus. */
+export const ESTIMATED_USAGE_PER_CALL: Usage = { input: 650, output: 10 };
 
 /** Estimation affichée avant lancement. */
 export function estimate(strategyCount: number, gameCount: number): { calls: number; usd: number } {

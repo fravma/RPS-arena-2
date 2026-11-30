@@ -21,7 +21,7 @@ const RULES =
 export function buildPrompt(strategyId: string, s: AgentState): { system: string; user: string } {
   const me = s.strategies.find((x) => x.id === strategyId)!;
   const name = (id: string) => (id === strategyId ? "toi" : s.strategies.find((x) => x.id === id)?.name ?? id);
-  const system = `${RULES}\n\nTa stratégie (skill.md) :\n${me.skill}\n\nRéponds par un seul mot : pierre, feuille ou ciseaux.`;
+  const system = `${RULES}\n\nTa stratégie (skill.md) :\n${me.skill}\n\nRéponds par un seul mot : pierre, feuille ou ciseaux. Aucune explication, aucune ponctuation.`;
   const lines = [`manche ${s.round + 1}/10`, `modificateur ${FR[s.modifier.move]} ${signed(s.modifier.value)}`];
   lines.push(
     "scores " +
@@ -36,14 +36,11 @@ export function buildPrompt(strategyId: string, s: AgentState): { system: string
   return { system, user: lines.join("\n") };
 }
 
-/** Lit le coup dans la réponse ; null si aucun coup ou plusieurs coups différents. */
+/** Lit le coup dans la réponse : le premier coup cité (« feuille, qui bat pierre » = feuille) ; null si aucun. */
 export function parseMove(text: string): Move | null {
-  const t = text.toLowerCase();
-  const found = new Set<Move>();
-  if (/pierre/.test(t)) found.add("rock");
-  if (/feuille/.test(t)) found.add("paper");
-  if (/ciseau/.test(t)) found.add("scissors");
-  return found.size === 1 ? [...found][0] : null;
+  const m = /(pierre|feuille|ciseau)/.exec(text.toLowerCase());
+  if (!m) return null;
+  return m[1] === "pierre" ? "rock" : m[1] === "feuille" ? "paper" : "scissors";
 }
 
 /** Agent réel : un appel à l'API par coup. Une erreur de l'API (crédit épuisé, clé invalide) remonte telle quelle. */
@@ -59,6 +56,6 @@ export function llmChooser(client: Anthropic = new Anthropic()): Chooser {
       messages: [{ role: "user", content: p.user }],
     });
     const text = res.content.map((c) => (c.type === "text" ? c.text : "")).join(" ");
-    return { move: parseMove(text), usage: { input: res.usage.input_tokens, output: res.usage.output_tokens } };
+    return { move: parseMove(text), raw: text.slice(0, 120), usage: { input: res.usage.input_tokens, output: res.usage.output_tokens } };
   };
 }

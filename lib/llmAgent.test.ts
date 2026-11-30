@@ -29,8 +29,9 @@ describe("buildPrompt", () => {
     expect(p.user).toContain("Le copieur");
     expect(p.user).toContain("toi");
   });
-  it("demande une réponse d'un seul mot", () => {
+  it("demande une réponse d'un seul mot, sans explication", () => {
     expect(p.system).toMatch(/un seul mot/);
+    expect(p.system).toMatch(/aucune explication/i);
   });
 });
 
@@ -41,10 +42,12 @@ describe("parseMove", () => {
     ["ciseaux.", "scissors"],
     ["  CISEAU ", "scissors"],
     ["Je joue feuille", "paper"],
+    ["feuille, qui bat pierre", "paper"],
+    ["Ciseaux (pierre a été trop jouée)", "scissors"],
   ])("« %s » donne %s", (text, move) => {
     expect(parseMove(text)).toBe(move);
   });
-  it.each(["", "je ne sais pas", "pierre ou feuille"])("« %s » n'est pas un coup valide", (text) => {
+  it.each(["", "je ne sais pas", "joker"])("« %s » n'est pas un coup valide", (text) => {
     expect(parseMove(text)).toBeNull();
   });
 });

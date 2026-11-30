@@ -51,6 +51,12 @@ describe("playGame", () => {
     expect(g.invalid).toBe(10);
   });
 
+  it("garde quelques réponses invalides pour comprendre (5 au plus)", async () => {
+    const chooser: Chooser = async (id) => ({ move: id === "a" ? null : "rock", usage, raw: "je réfléchis" });
+    const g = await playGame([S("a"), S("b")], noMod, chooser);
+    expect(g.invalidSamples).toEqual(Array(5).fill("je réfléchis"));
+  });
+
   it("une erreur de l'API (crédit épuisé) arrête la partie avec cette erreur", async () => {
     const chooser: Chooser = async () => {
       throw new Error("credit");
@@ -60,7 +66,7 @@ describe("playGame", () => {
 });
 
 const game = (winnersIds: string[], totals: Record<string, number>): GameResult => ({
-  rounds: [], totals, winners: winnersIds, calls: 0, usage: { input: 0, output: 0 }, invalid: 0,
+  rounds: [], totals, winners: winnersIds, calls: 0, usage: { input: 0, output: 0 }, invalid: 0, invalidSamples: [],
 });
 
 describe("ranking", () => {
@@ -100,10 +106,10 @@ describe("coût (tarif Haiku 5.5 : 0,10 $ / 0,50 $ par million)", () => {
     expect(costUsd({ input: 1_000_000, output: 1_000_000 })).toBeCloseTo(0.6);
     expect(costUsd({ input: 912_000, output: 31_000 })).toBeCloseTo(0.1067, 4);
   });
-  it("estime avant lancement : 3 stratégies x 20 parties = 600 appels, environ 0,10 $", () => {
+  it("estime avant lancement avec la mesure du 30/11 : 3 stratégies x 20 parties = 600 appels, environ 0,04 $", () => {
     const e = estimate(3, 20);
     expect(e.calls).toBe(600);
-    expect(e.usd).toBeGreaterThan(0.08);
-    expect(e.usd).toBeLessThan(0.12);
+    expect(e.usd).toBeGreaterThan(0.03);
+    expect(e.usd).toBeLessThan(0.05);
   });
 });
