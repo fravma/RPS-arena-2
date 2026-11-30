@@ -1,6 +1,6 @@
 // Tests de l'agent IA du tournoi (T4, tâche 2), sans réseau : message envoyé et lecture de la réponse.
 import { describe, expect, it } from "vitest";
-import { buildPrompt, parseMove } from "./llmAgent";
+import { buildPrompt, llmChooser, parseMove } from "./llmAgent";
 import type { AgentState, Strategy } from "./tournament";
 
 const strategies: Strategy[] = [
@@ -49,5 +49,24 @@ describe("parseMove", () => {
   });
   it.each(["", "je ne sais pas", "joker"])("« %s » n'est pas un coup valide", (text) => {
     expect(parseMove(text)).toBeNull();
+  });
+});
+
+describe("llmChooser (client simulé, sans réseau)", () => {
+  it("impose une réponse structurée (pierre, feuille ou ciseaux) et lit le coup", async () => {
+    let sent: Record<string, unknown> = {};
+    const fake = {
+      messages: {
+        create: async (req: Record<string, unknown>) => {
+          sent = req;
+          return { content: [{ type: "text", text: '{"coup":"ciseaux"}' }], usage: { input_tokens: 500, output_tokens: 8 } };
+        },
+      },
+    };
+    const choose = llmChooser(fake as never);
+    const r = await choose("a", state);
+    expect(r.move).toBe("scissors");
+    expect(r.usage).toEqual({ input: 500, output: 8 });
+    expect(JSON.stringify(sent.output_config)).toContain('"enum":["pierre","feuille","ciseaux"]');
   });
 });

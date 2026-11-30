@@ -52,6 +52,18 @@ export function llmChooser(client: Anthropic = new Anthropic()): Chooser {
       // Haiku 5.5 réfléchit par défaut et la réflexion compte dans max_tokens (doc Anthropic) : on la coupe (choix « sans réflexion »).
       thinking: { type: "disabled" },
       max_tokens: 20,
+      // Réponse structurée imposée : l'IA ne peut répondre que par un des 3 coups (sinon elle commençait parfois à raisonner et était coupée).
+      output_config: {
+        format: {
+          type: "json_schema",
+          schema: {
+            type: "object",
+            properties: { coup: { type: "string", enum: ["pierre", "feuille", "ciseaux"] } },
+            required: ["coup"],
+            additionalProperties: false,
+          },
+        },
+      },
       system: p.system,
       messages: [{ role: "user", content: p.user }],
     });
