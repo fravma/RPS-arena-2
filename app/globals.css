@@ -125,9 +125,9 @@ tr.me td { font-weight: 700; }
 /* Tournoi (T4) */
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 .preset { height: 36px; padding: 0 14px; border: 1px solid #d3d8dc; border-radius: 999px; background: var(--card); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.preset:hover:not(:disabled) { border-color: var(--accent); }
+.preset:hover:not([aria-disabled="true"]) { border-color: var(--accent); }
 .preset.used { background: var(--bg); border-color: var(--bg); cursor: default; }
-.preset:disabled:not(.used) { opacity: 0.45; cursor: default; }
+.preset.blocked { opacity: 0.45; cursor: not-allowed; }
 .strat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .strat { border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .strat input[type="text"] { height: 36px; border: 0; border-radius: 10px; font-weight: 700; font-size: 14px; }

@@ -161,12 +161,20 @@ export default function Tournoi() {
               {PRESETS.map((p) => {
                 const used = drafts.some((d) => d.presetId === p.id);
                 return (
-                  <button key={p.id} type="button" className={`preset${used ? " used" : ""}`} title={p.skill} disabled={used || full} onClick={() => add(fromPreset(p.id))}>
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`preset${used ? " used" : ""}${!used && full ? " blocked" : ""}`}
+                    title={used ? "Déjà dans le tournoi" : full ? `${MAX_STRATEGIES} stratégies au maximum : retire-en une pour ajouter celle-ci` : p.skill}
+                    aria-disabled={used || full}
+                    onClick={() => !used && !full && add(fromPreset(p.id))}
+                  >
                     {used ? "✓" : "+"} {p.name}
                   </button>
                 );
               })}
             </div>
+            {full && <div className="muted" style={{ fontSize: 12 }}>{MAX_STRATEGIES} stratégies au maximum : retire-en une (×) pour en ajouter une autre.</div>}
           </div>
 
           <div className="strat-grid">
