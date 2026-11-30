@@ -143,7 +143,8 @@ describe("T2b tâche 3 - serveur : timer et reconnexion", () => {
     if (!back.ok) return;
     const v = await getView(ctx, code, back.token);
     expect(v.ok && v.view.meId).toBe(before.ok && before.view.meId);
-    expect(v.ok && v.view.totals[v.view.meId]).toBe(1);
+    // Même total qu'avant le départ (le modificateur étant tiré au hasard, on compare plutôt qu'une valeur fixe).
+    expect(v.ok && v.view.totals[v.view.meId]).toBe(before.ok && before.view.totals[before.view.meId]);
     expect(v.ok && v.view.isAdmin).toBe(true);
     expect((await playMove(ctx, code, back.token, "rock")).ok).toBe(true);
   });
