@@ -39,7 +39,7 @@ const fromPreset = (id: string): Draft => {
 };
 
 export default function Tournoi() {
-  const [drafts, setDrafts] = useState<Draft[]>(() => ["pierre", "minoritaire", "copieur"].map(fromPreset));
+  const [drafts, setDrafts] = useState<Draft[]>(() => ["minoritaire", "anticonformiste", "copieur"].map(fromPreset));
   const [games, setGames] = useState(20);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
