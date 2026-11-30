@@ -28,28 +28,34 @@ Critère de démo b : deux skill.md différents s'affrontent, et on montre leque
 3. **Classement**
    Étant donné un tournoi terminé, alors je vois pour chaque stratégie : son nom, le nombre de parties gagnées (égalités comptées à part), ses points moyens par partie.
 4. **Verdict honnête**
-   Étant donné un tournoi terminé, alors une phrase dit si l'écart entre la première et la deuxième stratégie est concluant ou peut venir du hasard, avec un conseil (« relancer avec plus de parties »).
+   Étant donné un tournoi terminé, alors une phrase dit si l'écart entre la première et la deuxième stratégie est concluant ou peut venir du hasard, avec un conseil (« relancer avec plus de parties »). Exemples : 10 victoires contre 0 sur 10 parties = « concluant » ; 6 contre 4 = « pas concluant ».
 5. **Coût réel**
-   Étant donné un tournoi terminé, alors je vois le nombre d'appels, les tokens consommés (entrée et sortie) et le coût en dollars, et je peux le comparer au solde de la Console.
+   Étant donné un tournoi terminé, alors je vois le nombre d'appels, les tokens consommés (entrée et sortie) et le coût en dollars ; l'ordre de grandeur est cohérent avec la dépense affichée par la Console (vérifiée le lendemain, la Console pouvant afficher avec retard).
 6. **Une stratégie contrôle le jeu**
    Étant donné « toujours pierre » contre une stratégie qui exploite l'historique, alors la seconde gagne nettement (vérifie que le skill.md est vraiment lu et suivi).
 7. **Garde-fou de coût**
    Étant donné N supérieur au maximum autorisé, alors le lancement est refusé avec un message ; l'écran affiche avant le lancement une estimation du coût.
+8. **Dernier résultat conservé**
+   Étant donné un tournoi terminé, quand je recharge la page sans code, alors je vois le dernier résultat (classement, verdict, coût) sans rien relancer.
+9. **Panne en cours de tournoi**
+   Étant donné un agent qui ne renvoie pas de coup valide, alors il ne joue pas cette manche (0 point, comme un humain absent) et le tournoi continue. Étant donné le crédit épuisé ou le plafond atteint, alors le tournoi s'arrête et affiche le résultat partiel, son coût et la raison de l'arrêt.
 
 ## Expérience (UX/UI)
 - Même style que le reste du jeu (maemi-studio).
 - Écran de démo : maquette à faire avant le code (formulaire, progression, résultat).
 - Boutons « Lancer » et résultat visibles sans défiler sur le MacBook Pro 14.
+- Les parties sont lancées une par une par le navigateur : si l'onglet est fermé, le tournoi s'arrête là (décision PM, 30/11).
 - Le coût est affiché de façon neutre et lisible, sans jargon : « 612 appels, 0,09 $ ».
 
 ## Consommation de tokens
 Estimation (inférence, à mesurer dès la première tâche) : environ 0,10 $ pour 3 stratégies × 20 parties avec Haiku 5.5. La mesure réelle remplace l'estimation dans la PR.
 
 ## Hors scope
-Classement Elo, sauvegarde de l'historique des tournois, choix du modèle à l'écran, tournoi lancé par n'importe qui sans code, réflexion du modèle activée.
+Classement Elo, sauvegarde de l'historique des tournois, choix du modèle à l'écran, tournoi lancé par n'importe qui sans code, réflexion du modèle activée, agents connectés de T3 participant aux tournois.
 
-## Questions ouvertes au PM
-1. Nombre maximum de parties par tournoi : 30 proposé (environ 0,15 $ par tournoi, estimation).
-2. Nombre de stratégies : 2 à 4 proposé.
-3. Code d'accès : un code unique que tu choisis, stocké dans Vercel, suffit-il ?
-4. Garder le dernier résultat affiché sur la page, visible sans code, pour pouvoir le montrer en démo sans relancer (et sans payer) ?
+## Décisions du PM (30/11)
+1. 30 parties au maximum par tournoi (environ 0,15 $, estimation).
+2. 2 à 4 stratégies.
+3. Un code d'accès unique, choisi par le PM, stocké dans Vercel.
+4. Le dernier résultat reste affiché, visible sans code.
+5. Onglet fermé = tournoi arrêté, accepté.
