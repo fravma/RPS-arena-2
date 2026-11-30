@@ -110,9 +110,10 @@ export default function Tournoi() {
     const summary = summarize(strategies, current.games, planned, Date.now() - current.startedAt, stopReason);
     setResult(summary);
     setFromRun(true);
-    setLast(summary);
+    if (!simulateCredit) setLast(summary);
     setPhase("result");
-    if (current.games.length > 0)
+    // Un tournoi de test (panne simulée) ne remplace pas le dernier vrai résultat.
+    if (current.games.length > 0 && !simulateCredit)
       fetch("/api/tournament/last", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, summary }) }).catch(() => {});
   }
 
