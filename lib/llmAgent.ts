@@ -52,7 +52,9 @@ export function llmChooser(client: Anthropic = new Anthropic()): Chooser {
     const p = buildPrompt(strategyId, state);
     const res = await client.messages.create({
       model: MODEL,
-      max_tokens: 10,
+      // Haiku 5.5 réfléchit par défaut et la réflexion compte dans max_tokens (doc Anthropic) : on la coupe (choix « sans réflexion »).
+      thinking: { type: "disabled" },
+      max_tokens: 20,
       system: p.system,
       messages: [{ role: "user", content: p.user }],
     });
