@@ -14,7 +14,7 @@ Critère de démo b : deux skill.md différents s'affrontent, et on montre leque
 
 ## Quoi
 - Une page « Tournoi », accessible depuis l'accueil.
-- Le PM colle 2 à 4 skill.md (des exemples sont pré-remplis), choisit le nombre de parties N, saisit le code d'accès et lance.
+- Le PM choisit 2 à 4 stratégies : dans une liste de 6 stratégies toutes prêtes (Toujours pierre, Le hasard, Le minoritaire, Le copieur, Le cycliste, Le chasseur de bonus), modifiables, ou en écrivant son propre skill.md. Il choisit le nombre de parties N, saisit le code d'accès et lance.
 - Le jeu joue les N parties entre ces stratégies : mêmes règles que les parties normales (10 manches, points = b / n + modificateur, coups cachés), mais sans salle ni timer, puisque personne ne regarde manche par manche.
 - Chaque agent reçoit à chaque manche les mêmes informations qu'un agent connecté en T3 : manche, modificateur, historique, scores de tous.
 - À la fin : classement des stratégies, verdict, coût.
