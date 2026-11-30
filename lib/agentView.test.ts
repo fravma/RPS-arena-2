@@ -28,7 +28,10 @@ describe("T3 tâche 1 - vue compacte pour l'agent", () => {
   });
 
   it("ne révèle jamais les coups des autres pendant la manche", () => {
-    expect(agentText(base, "KQZT-tok")).not.toMatch(/Matthieu.*(pierre|feuille|ciseaux)/);
+    // Aucun coup n'est jamais associé au nom d'un autre joueur (seulement « n joueurs, k ont joué »).
+    const t = agentText(base, "KQZT-tok");
+    expect(t).not.toMatch(/Matthieu:? (a joué )?(pierre|feuille|ciseaux)/);
+    expect(t).toContain("2 joueurs, 1 ont joué");
   });
 
   it("après avoir joué : indique d'attendre la manche suivante", () => {
