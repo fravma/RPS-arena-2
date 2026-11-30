@@ -1,19 +1,19 @@
 # Plan T4 - Tournoi entre stratégies
 
-Statut : décisions produit à valider par le PM.
+Statut : décision produit à valider par le PM.
 
 Maquette validée le 30/11 : https://claude.ai/artifact/DcX5qUNkLtL626cVdGWnQL (lancer, en cours, résultat).
 
-## Décisions produit (à valider)
+## Décision produit (à valider)
 
-| Décision | Ce que ça change pour l'utilisateur | Coût | Difficile à défaire ? |
-|---|---|---|---|
-| 1. Un joueur par stratégie dans chaque partie (3 stratégies = parties à 3 joueurs) | Simple à lire. La règle « minorité » joue moins qu'à 10 joueurs | Le moins cher | Non (on pourra mettre 2 copies par stratégie, coût x2) |
-| 2. Règle du verdict : on ne garde que les parties gagnées par l'un des deux premiers. Si une pièce de monnaie équilibrée donnait un tel écart moins d'une fois sur 20, c'est « concluant » | Exemples : 10 contre 0 concluant, 14 contre 4 concluant, 13 contre 5 tout juste concluant, 8 contre 3 et 6 contre 4 pas concluants | Aucun | Non (seuil réglable) |
-| 3. L'agent n'a pas de mémoire de conversation : à chaque manche il reçoit son skill.md, les règles et l'état de la partie (historique, scores) | Mêmes informations que l'agent de T3 ; il ne se « souvient » pas de ses raisonnements passés | Environ 1 500 tokens lus par appel (estimation) au lieu d'un contexte qui grossit | Non |
-| 4. Une requête par partie, lancée par le navigateur ; onglet fermé = tournoi arrêté (déjà décidé) | Le classement provisoire avance partie par partie, pas manche par manche | Aucun | Non |
-| 5. Le coût affiché est calculé par le jeu : tokens renvoyés par l'API x tarif de Haiku 5.5 écrit dans le code (0,10 $ et 0,50 $ par million) | Si Anthropic change ses prix, le coût affiché sera faux jusqu'à mise à jour | Aucun | Non |
-| 6. Le dernier résultat est gardé dans Redis sans date d'expiration et visible sans code | Tu peux le montrer en démo sans relancer | Aucun | Non |
+**Verdict** : « concluant » si la première stratégie a au moins 2 fois plus de victoires que la deuxième. Sinon « pas concluant, relance avec plus de parties ». Exemples : 10 contre 0 ou 13 contre 5 = concluant ; 6 contre 4 ou 9 contre 8 = pas concluant. Règle simple, lisible en démo ; pas un calcul statistique.
+
+## Choix par défaut (informatifs, modifiables plus tard)
+- Un joueur par stratégie dans chaque partie.
+- L'agent reçoit à chaque manche son skill.md, les règles et l'état de la partie (pas de mémoire de conversation : moins cher).
+- Coût calculé avec le tarif de Haiku 5.5 écrit dans le code.
+- Le dernier résultat est gardé et visible sans code.
+- Une requête par partie ; onglet fermé = tournoi arrêté (décidé le 30/11).
 
 ## Ce que tu dois faire (comptes)
 1. Console Anthropic (platform.claude.com) : crédit prépayé de 5 $, plafond de dépense, création d'une clé API. Je te guide pas à pas au moment de la tâche 2.
@@ -45,5 +45,5 @@ Maquette validée le 30/11 : https://claude.ai/artifact/DcX5qUNkLtL626cVdGWnQL (
 ## Risques
 1. Haiku ne suit pas bien un skill.md (critère 6). Mesuré dès la tâche 2 ; si besoin, consigne plus stricte ou modèle plus gros (décision PM).
 2. Coût réel supérieur à l'estimation. Mesuré dès la tâche 2, avant de construire l'interface.
-3. Prix du modèle changé par Anthropic (décision 5). Accepté.
+3. Prix du modèle changé par Anthropic (coût affiché faux). Accepté.
 4. Clé API exposée : elle reste côté serveur, jamais envoyée au navigateur ; lancement protégé par le code.
