@@ -115,8 +115,8 @@ export function costUsd(u: Usage): number {
   return (u.input * PRICE_PER_MILLION.input + u.output * PRICE_PER_MILLION.output) / 1_000_000;
 }
 
-/** Mesure réelle du 30/11 (300 appels sur la preview) : environ 580 tokens lus et 7 écrits par appel. Arrondi au-dessus. */
-export const ESTIMATED_USAGE_PER_CALL: Usage = { input: 650, output: 10 };
+/** Mesure réelle du 30/11 avec réponse structurée (300 appels sur la preview) : environ 820 tokens lus et 13 écrits par appel. Arrondi au-dessus. */
+export const ESTIMATED_USAGE_PER_CALL: Usage = { input: 850, output: 15 };
 
 /** Estimation affichée avant lancement. */
 export function estimate(strategyCount: number, gameCount: number): { calls: number; usd: number } {

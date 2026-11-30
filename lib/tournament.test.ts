@@ -106,10 +106,10 @@ describe("coût (tarif Haiku 5.5 : 0,10 $ / 0,50 $ par million)", () => {
     expect(costUsd({ input: 1_000_000, output: 1_000_000 })).toBeCloseTo(0.6);
     expect(costUsd({ input: 912_000, output: 31_000 })).toBeCloseTo(0.1067, 4);
   });
-  it("estime avant lancement avec la mesure du 30/11 : 3 stratégies x 20 parties = 600 appels, environ 0,04 $", () => {
+  it("estime avant lancement avec la mesure du 30/11 : 3 stratégies x 20 parties = 600 appels, environ 0,06 $", () => {
     const e = estimate(3, 20);
     expect(e.calls).toBe(600);
-    expect(e.usd).toBeGreaterThan(0.03);
-    expect(e.usd).toBeLessThan(0.05);
+    expect(e.usd).toBeGreaterThan(0.05);
+    expect(e.usd).toBeLessThan(0.07);
   });
 });
