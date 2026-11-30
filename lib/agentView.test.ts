@@ -22,6 +22,7 @@ describe("T3 tâche 1 - vue compacte pour l'agent", () => {
     expect(t).toContain("reste 8 s");
     expect(t).toContain("m1: pierre 1, feuille 1, ciseaux 0 (toi feuille, +2.5)");
     expect(t).toContain("tes points 2.5");
+    expect(t).toContain("scores Agent Prudent 2.5, Matthieu 1");
     expect(t).toContain("jeton KQZT-tok");
     expect(t).toContain("submit_move");
   });

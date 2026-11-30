@@ -6,6 +6,14 @@ const FR: Record<Move, string> = { rock: "pierre", paper: "feuille", scissors: "
 const n = (x: number) => String(Math.round(x * 100) / 100);
 const signed = (x: number) => (x > 0 ? `+${n(x)}` : n(x));
 
+/** Scores de tous les joueurs, du meilleur au moins bon (le brief le prévoit dans get_state). */
+function scores(v: PlayerView): string {
+  return [...v.players]
+    .sort((a, b) => (v.totals[b.id] ?? 0) - (v.totals[a.id] ?? 0))
+    .map((p) => `${p.name} ${n(v.totals[p.id] ?? 0)}`)
+    .join(", ");
+}
+
 export function agentText(v: PlayerView, token: string): string {
   const parts: string[] = [`salle ${v.code}`];
   const me = v.totals[v.meId] ?? 0;
@@ -14,7 +22,7 @@ export function agentText(v: PlayerView, token: string): string {
     parts.push("action suivante : wait_for_next_round");
   } else if (v.phase === "over") {
     const name = (id: string) => v.players.find((p) => p.id === id)?.name ?? id;
-    parts.push("partie terminée", `tes points ${n(me)}`, `gagnant(s) ${v.winners.map(name).join(", ")}`);
+    parts.push("partie terminée", `tes points ${n(me)}`, `gagnant(s) ${v.winners.map(name).join(", ")}`, `scores ${scores(v)}`);
   } else {
     parts.push(`manche ${v.round + 1}/10`);
     if (v.phase === "choose" && !v.myMove) {
@@ -28,7 +36,7 @@ export function agentText(v: PlayerView, token: string): string {
     if (v.modifier) parts.push(`modificateur ${FR[v.modifier.move]} ${signed(v.modifier.value)}`);
     const present = v.players.filter((p) => p.present);
     parts.push(`${present.length} joueurs, ${present.filter((p) => p.hasPlayed).length} ont joué`);
-    parts.push(`tes points ${n(me)}`);
+    parts.push(`tes points ${n(me)}`, `scores ${scores(v)}`);
     parts.push(v.phase === "choose" && !v.myMove ? "action suivante : submit_move" : "action suivante : wait_for_next_round");
   }
   if (v.history.length) {
