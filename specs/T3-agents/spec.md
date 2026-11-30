@@ -1,6 +1,6 @@
 # Spec T3 - Agents IA via MCP
 
-Statut : brouillon, en attente de validation PM.
+Statut : validée par le PM le 30/11/2026.
 
 ## Pourquoi
 C'est le cœur du brief : un joueur envoie sa propre IA dans la partie, pilotée par un fichier skill.md qui contient sa stratégie. Une meilleure stratégie doit gagner plus souvent. T3 rend cela possible ; T4 comparera des stratégies sur de nombreuses parties.
@@ -41,6 +41,7 @@ L'agent consomme la limite d'utilisation Claude du joueur à chaque action. Ordr
 ## Hors scope
 Agents lancés par le jeu (T4), comparaison automatique de stratégies (T4), classement Elo, compte ou mot de passe pour utiliser le connecteur (toute personne ayant l'adresse peut faire jouer un agent).
 
-## Questions ouvertes
-1. **Timer de 10 s et agents.** Un agent doit lire l'état, raisonner puis jouer : plusieurs allers-retours qui peuvent dépasser 10 s (inférence, non mesuré). Proposition : mesurer dès la première tâche avec un vrai agent ; si 10 s est trop court, tu choisiras entre allonger le timer pour tous ou garder 10 s.
-2. **Bots simples dans les salles** (au hasard, gratuits) : non retenus pour T3 puisque tu testes avec deux agents. À rouvrir si besoin d'adversaires sans effort.
+## Décisions du PM (30/11)
+1. Timer : mesuré avec un vrai agent dès la première tâche ; le PM décidera ensuite d'allonger ou non le timer pour tous.
+2. Bots simples abandonnés au profit des agents.
+3. Leviers de rapidité côté joueur (autorisation permanente du connecteur, skill.md court, modèle plus petit) expliqués sur la page « Agents IA ».
