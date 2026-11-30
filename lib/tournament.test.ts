@@ -132,6 +132,15 @@ describe("summarize (résultat affiché et gardé comme dernier tournoi)", () =>
     expect(s.invalid).toBe(1);
   });
 
+  it("garde le détail des manches de chaque partie, pour vérifier (coups, points, modificateur)", async () => {
+    const real = await playGame(strategies, noMod, fixed({ a: "paper", b: "rock" }));
+    const s = summarize(strategies, [real], 1, 1000, null, "2026-11-30T16:00:00Z");
+    expect(s.details).toHaveLength(1);
+    expect(s.details[0].rounds).toHaveLength(10);
+    expect(s.details[0].rounds[0]).toEqual({ modifier: { move: "scissors", value: 0 }, moves: ["paper", "rock"], points: [1, 0] });
+    expect(s.details[0].totals).toEqual([10, 0]);
+  });
+
   it("tournoi arrêté : résultat partiel, pas de verdict, raison gardée", () => {
     const s = summarize(strategies, [g1], 2, 15000, "Crédit API épuisé", "2026-11-30T16:00:00Z");
     expect(s.played).toBe(1);

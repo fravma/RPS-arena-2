@@ -139,6 +139,8 @@ export interface TournamentSummary {
   usd: number;
   invalid: number;
   durationMs: number;
+  /** Détail de chaque partie, dans l'ordre des stratégies, pour vérifier les manches. */
+  details: { rounds: { modifier: Modifier; moves: (Move | null)[]; points: number[] }[]; totals: number[] }[];
 }
 
 export function summarize(
@@ -165,5 +167,13 @@ export function summarize(
     usd: costUsd(usage),
     invalid: games.reduce((n, g) => n + g.invalid, 0),
     durationMs,
+    details: games.map((g) => ({
+      rounds: g.rounds.map((r) => ({
+        modifier: r.modifier,
+        moves: strategies.map((x) => r.moves[x.id] ?? null),
+        points: strategies.map((x) => Math.round((r.points[x.id] ?? 0) * 100) / 100),
+      })),
+      totals: strategies.map((x) => Math.round((g.totals[x.id] ?? 0) * 100) / 100),
+    })),
   };
 }

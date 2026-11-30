@@ -48,6 +48,7 @@ export default function Tournoi() {
   const [result, setResult] = useState<TournamentSummary | null>(null);
   const [last, setLast] = useState<TournamentSummary | null>(null);
   const [fromRun, setFromRun] = useState(false);
+  const [simulated, setSimulated] = useState(false);
   const stopRef = useRef(false);
 
   useEffect(() => {
@@ -110,6 +111,7 @@ export default function Tournoi() {
     const summary = summarize(strategies, current.games, planned, Date.now() - current.startedAt, stopReason);
     setResult(summary);
     setFromRun(true);
+    setSimulated(simulateCredit);
     if (!simulateCredit) setLast(summary);
     setPhase("result");
     // Un tournoi de test (panne simulée) ne remplace pas le dernier vrai résultat.
@@ -123,7 +125,8 @@ export default function Tournoi() {
       <Result
         s={result}
         onNew={() => setPhase("form")}
-        onRelaunch={fromRun ? (n) => launch(n) : undefined}
+        onRelaunch={fromRun && !simulated ? (n) => launch(n) : undefined}
+        simulated={simulated}
       />
     );
 
@@ -135,7 +138,7 @@ export default function Tournoi() {
           <span className="muted">Tournoi entre stratégies</span>
         </span>
         {last && (
-          <button type="button" className="link-btn" onClick={() => { setResult(last); setFromRun(false); setPhase("result"); }}>
+          <button type="button" className="link-btn" onClick={() => { setResult(last); setFromRun(false); setSimulated(false); setPhase("result"); }}>
             Voir le dernier tournoi →
           </button>
         )}
@@ -275,7 +278,7 @@ function Running({ run, onStop }: { run: Run; onStop: () => void }) {
   );
 }
 
-function Result({ s, onNew, onRelaunch }: { s: TournamentSummary; onNew: () => void; onRelaunch?: (games: number) => void }) {
+function Result({ s, onNew, onRelaunch, simulated = false }: { s: TournamentSummary; onNew: () => void; onRelaunch?: (games: number) => void; simulated?: boolean }) {
   const [first, second] = s.rows;
   const max = Math.max(1, ...s.rows.map((r) => r.wins));
   const colorOf = (name: string) => COLORS[Math.max(0, s.strategies.findIndex((x) => x.name === name)) % COLORS.length];
@@ -291,7 +294,7 @@ function Result({ s, onNew, onRelaunch }: { s: TournamentSummary; onNew: () => v
       <header className="topbar">
         <span className="chips" style={{ alignItems: "baseline" }}>
           <a href="/" className="brand">RPS Arena</a>
-          <span className="muted">Dernier tournoi · {new Date(s.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+          <span className="muted">{simulated ? "Test de panne · non enregistré" : `Dernier tournoi · ${new Date(s.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}`}</span>
         </span>
         <span className="chips">
           <button type="button" className="secondary" onClick={onNew}>Nouveau tournoi</button>
@@ -350,6 +353,70 @@ function Result({ s, onNew, onRelaunch }: { s: TournamentSummary; onNew: () => v
           </p>
         </aside>
       </div>
+
+      {s.details?.length > 0 && <Details s={s} />}
     </main>
+  );
+}
+
+const MOVE_FR = { rock: "Pierre", paper: "Feuille", scissors: "Ciseaux" } as const;
+const MOVE_BG = { rock: "var(--rock)", paper: "var(--paper)", scissors: "var(--scissors)" } as const;
+const signed = (x: number) => (x > 0 ? `+${pts(x)}` : pts(x));
+
+/** Détail des manches d'une partie, pour vérifier le calcul des points. */
+function Details({ s }: { s: TournamentSummary }) {
+  const [i, setI] = useState(0);
+  const g = s.details[Math.min(i, s.details.length - 1)];
+  const best = Math.max(...g.totals);
+  return (
+    <section className="card" style={{ gap: 10 }}>
+      <div className="row">
+        <h2>Détail des manches</h2>
+        <label className="chips" style={{ fontSize: 14, fontWeight: 600 }}>
+          Partie
+          <select value={i} onChange={(e) => setI(Number(e.target.value))} className="select">
+            {s.details.map((d, k) => (
+              <option key={k} value={k}>{k + 1}</option>
+            ))}
+          </select>
+          <span className="muted">sur {s.details.length}</span>
+        </label>
+      </div>
+      <div className="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Manche</th>
+              <th>Modificateur</th>
+              {s.strategies.map((x) => <th key={x.name}>{x.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {g.rounds.map((r, k) => (
+              <tr key={k}>
+                <td>{k + 1}</td>
+                <td className="muted">{MOVE_FR[r.modifier.move]} {signed(r.modifier.value)}</td>
+                {r.moves.map((m, j) => (
+                  <td key={j}>
+                    {m ? (
+                      <span className="pill" style={{ background: MOVE_BG[m] }}>{MOVE_FR[m]} · {pts(r.points[j])}</span>
+                    ) : (
+                      <span className="muted">absent · 0</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <td colSpan={2}><strong>Total</strong></td>
+              {g.totals.map((t, j) => <td key={j}><strong>{pts(t)}</strong>{t === best ? " ★" : ""}</td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+        Points d&apos;une manche = joueurs battus ÷ joueurs ayant fait le même coup, plus le modificateur si on a joué ce coup. Perdre ne retire pas de point.
+      </p>
+    </section>
   );
 }
