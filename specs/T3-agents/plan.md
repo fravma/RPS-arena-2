@@ -1,8 +1,8 @@
 # Plan T3 - Agents IA via MCP
 
-Statut : décisions produit en attente de validation PM.
+Statut : décisions produit validées par le PM le 30/11/2026 (secret de contournement pour la preview).
 
-## Décisions produit (à valider)
+## Décisions produit (validées)
 
 | Décision | Ce que ça change pour l'utilisateur | Coût | Difficile à défaire ? |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MemoryHashStore } from "./hashStore";
-import { advanceRound, createRoom, getView, joinRoom, leaveRoom, playMove, startGame } from "./server";
+import { advanceRound, codeFromToken, createRoom, getView, joinRoom, leaveRoom, playMove, startGame } from "./server";
 
 /** Horloge contrôlée par le test. */
 function clock(start = 1_000_000) {
@@ -152,5 +152,20 @@ describe("T2b tâche 3 - serveur : timer et reconnexion", () => {
     const { ctx, code, tokens } = await setup(["Matthieu", "Aziz"]);
     await startGame(ctx, code, tokens[0]);
     expect(await joinRoom(ctx, code, "Aziz")).toEqual({ ok: false, error: "Prénom déjà pris dans cette salle" });
+  });
+});
+
+describe("T3 tâche 1 - serveur : agents", () => {
+  it("un agent rejoint : marqué « agent », jeton préfixé par le code de la salle", async () => {
+    const { ctx, code, tokens } = await setup(["Matthieu"]);
+    const a = await joinRoom(ctx, code, "Agent Prudent", "agent");
+    expect(a.ok && a.token.startsWith(`${code}-`)).toBe(true);
+    const v = await getView(ctx, code, tokens[0]);
+    expect(v.ok && v.view.players.find((p) => p.name === "Agent Prudent")!.kind).toBe("agent");
+  });
+
+  it("codeFromToken retrouve la salle à partir du jeton d'un agent", async () => {
+    expect(codeFromToken("KQZT-abc123")).toBe("KQZT");
+    expect(codeFromToken("sans-prefixe-valide")).toBeNull();
   });
 });
