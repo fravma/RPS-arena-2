@@ -123,3 +123,47 @@ export function estimate(strategyCount: number, gameCount: number): { calls: num
   const calls = strategyCount * ROUNDS * gameCount;
   return { calls, usd: costUsd({ input: calls * ESTIMATED_USAGE_PER_CALL.input, output: calls * ESTIMATED_USAGE_PER_CALL.output }) };
 }
+
+/** Résultat d'un tournoi, affiché à la fin et gardé comme « dernier tournoi » (visible sans code). */
+export interface TournamentSummary {
+  at: string;
+  strategies: { name: string; skill: string }[];
+  planned: number;
+  played: number;
+  rows: RankingRow[];
+  ties: number;
+  conclusive: boolean | null; // null = tournoi arrêté, pas de verdict
+  stopReason: string | null;
+  calls: number;
+  usage: Usage;
+  usd: number;
+  invalid: number;
+  durationMs: number;
+}
+
+export function summarize(
+  strategies: Strategy[],
+  games: GameResult[],
+  planned: number,
+  durationMs: number,
+  stopReason: string | null,
+  at: string = new Date().toISOString(),
+): TournamentSummary {
+  const { rows, ties } = ranking(strategies, games);
+  const usage = games.reduce((u, g) => ({ input: u.input + g.usage.input, output: u.output + g.usage.output }), { input: 0, output: 0 });
+  return {
+    at,
+    strategies: strategies.map((s) => ({ name: s.name, skill: s.skill })),
+    planned,
+    played: games.length,
+    rows,
+    ties,
+    conclusive: stopReason ? null : verdict(rows).conclusive,
+    stopReason,
+    calls: games.reduce((n, g) => n + g.calls, 0),
+    usage,
+    usd: costUsd(usage),
+    invalid: games.reduce((n, g) => n + g.invalid, 0),
+    durationMs,
+  };
+}

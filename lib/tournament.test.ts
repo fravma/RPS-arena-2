@@ -9,6 +9,7 @@ import {
   costUsd,
   playGame,
   ranking,
+  summarize,
   verdict,
 } from "./tournament";
 
@@ -111,5 +112,30 @@ describe("coût (tarif Haiku 5.5 : 0,10 $ / 0,50 $ par million)", () => {
     expect(e.calls).toBe(600);
     expect(e.usd).toBeGreaterThan(0.05);
     expect(e.usd).toBeLessThan(0.07);
+  });
+});
+
+describe("summarize (résultat affiché et gardé comme dernier tournoi)", () => {
+  const strategies = [S("a"), S("b")];
+  const g1 = { ...game(["a"], { a: 5, b: 1 }), calls: 20, usage: { input: 16000, output: 260 }, invalid: 1 };
+  const g2 = { ...game(["a"], { a: 4, b: 2 }), calls: 20, usage: { input: 16000, output: 260 }, invalid: 0 };
+
+  it("rassemble classement, verdict et coût d'un tournoi complet", () => {
+    const s = summarize(strategies, [g1, g2], 2, 30000, null, "2026-11-30T16:00:00Z");
+    expect(s.played).toBe(2);
+    expect(s.planned).toBe(2);
+    expect(s.rows[0].name).toBe("a");
+    expect(s.conclusive).toBe(true);
+    expect(s.calls).toBe(40);
+    expect(s.usage).toEqual({ input: 32000, output: 520 });
+    expect(s.usd).toBeCloseTo(costUsd({ input: 32000, output: 520 }));
+    expect(s.invalid).toBe(1);
+  });
+
+  it("tournoi arrêté : résultat partiel, pas de verdict, raison gardée", () => {
+    const s = summarize(strategies, [g1], 2, 15000, "Crédit API épuisé", "2026-11-30T16:00:00Z");
+    expect(s.played).toBe(1);
+    expect(s.conclusive).toBeNull();
+    expect(s.stopReason).toBe("Crédit API épuisé");
   });
 });

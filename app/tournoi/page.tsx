@@ -1,9 +1,9 @@
 "use client";
 
-// Page Tournoi (T4) : écran « Lancer » (tâche 3). Les écrans « En cours » et « Résultat » arrivent à la tâche 4.
-import { useState } from "react";
+// Page Tournoi (T4) : écrans « Lancer », « En cours » et « Résultat » (maquette validée le 30/11).
+import { useEffect, useRef, useState } from "react";
 import { PRESETS } from "@/lib/strategies";
-import { estimate } from "@/lib/tournament";
+import { type GameResult, type Strategy, type TournamentSummary, costUsd, estimate, ranking, summarize } from "@/lib/tournament";
 import { MAX_GAMES, MAX_SKILL_CHARS, MAX_STRATEGIES } from "@/lib/tournamentRequest";
 
 interface Draft {
@@ -15,6 +15,21 @@ interface Draft {
 
 const COLORS = ["var(--rock)", "var(--paper)", "var(--scissors)", "#e6efe3"];
 const usd = (x: number) => `${x.toFixed(2).replace(".", ",")} $`;
+const usd3 = (x: number) => (x < 0.01 ? `${x.toFixed(3).replace(".", ",")} $` : usd(x));
+const pts = (x: number) => (Math.round(x * 10) / 10).toString().replace(".", ",");
+const thousands = (n: number) => n.toLocaleString("fr-FR");
+const duration = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")}`;
+};
+const BATCH = 5; // parties lancées en même temps (mesure du 30/11 : 10 parties en 13 s)
+
+interface Run {
+  strategies: Strategy[];
+  planned: number;
+  games: GameResult[];
+  startedAt: number;
+}
 const minutes = (games: number) => Math.max(1, Math.round((Math.ceil(games / 5) * 13) / 60)); // paquets de 5 parties, 13 s par paquet (mesure du 30/11)
 
 let nextKey = 1;
@@ -28,6 +43,19 @@ export default function Tournoi() {
   const [games, setGames] = useState(20);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"form" | "running" | "result">("form");
+  const [run, setRun] = useState<Run | null>(null);
+  const [result, setResult] = useState<TournamentSummary | null>(null);
+  const [last, setLast] = useState<TournamentSummary | null>(null);
+  const [fromRun, setFromRun] = useState(false);
+  const stopRef = useRef(false);
+
+  useEffect(() => {
+    fetch("/api/tournament/last")
+      .then((r) => r.json())
+      .then((d) => d.ok && d.last && setLast(d.last))
+      .catch(() => {});
+  }, []);
 
   const full = drafts.length >= MAX_STRATEGIES;
   const add = (d: Draft) => !full && setDrafts([...drafts, d]);
@@ -42,9 +70,59 @@ export default function Tournoi() {
     !gamesOk ? `Le nombre de parties doit aller de 2 à ${MAX_GAMES}.` :
     !code.trim() ? "Saisis le code d'accès." : null;
 
-  function launch() {
-    setError(problem ?? "Lancement : disponible à la prochaine étape (tâche 4).");
+  async function launch(planned: number = games) {
+    if (problem) return setError(problem);
+    setError(null);
+    const strategies: Strategy[] = drafts.map((d, i) => ({ id: `s${i + 1}`, name: d.name.trim() || `Stratégie ${i + 1}`, skill: d.skill.trim() }));
+    const body = JSON.stringify({ code, strategies: strategies.map(({ name, skill }) => ({ name, skill })) });
+    const current: Run = { strategies, planned, games: [], startedAt: Date.now() };
+    stopRef.current = false;
+    setRun({ ...current });
+    setPhase("running");
+    let stopReason: string | null = null;
+
+    while (current.games.length < planned && !stopReason) {
+      if (stopRef.current) {
+        stopReason = "Arrêté à ta demande";
+        break;
+      }
+      const n = Math.min(BATCH, planned - current.games.length);
+      const answers = await Promise.all(
+        Array.from({ length: n }, () =>
+          fetch("/api/tournament/game", { method: "POST", headers: { "content-type": "application/json" }, body })
+            .then(async (r) => ({ status: r.status, data: await r.json() }))
+            .catch(() => ({ status: 0, data: { ok: false, error: "Erreur réseau" } })),
+        ),
+      );
+      for (const a of answers) {
+        if (a.data.ok) current.games.push(a.data.game);
+        else if (a.status === 401 || (a.status === 400 && current.games.length === 0)) {
+          setPhase("form");
+          setError(a.data.error);
+          return;
+        } else stopReason ??= a.data.error ?? "Erreur inconnue";
+      }
+      setRun({ ...current, games: [...current.games] });
+    }
+
+    const summary = summarize(strategies, current.games, planned, Date.now() - current.startedAt, stopReason);
+    setResult(summary);
+    setFromRun(true);
+    setLast(summary);
+    setPhase("result");
+    if (current.games.length > 0)
+      fetch("/api/tournament/last", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, summary }) }).catch(() => {});
   }
+
+  if (phase === "running" && run) return <Running run={run} onStop={() => (stopRef.current = true)} />;
+  if (phase === "result" && result)
+    return (
+      <Result
+        s={result}
+        onNew={() => setPhase("form")}
+        onRelaunch={fromRun ? (n) => launch(n) : undefined}
+      />
+    );
 
   return (
     <main style={{ maxWidth: 1120 }}>
@@ -53,6 +131,11 @@ export default function Tournoi() {
           <a href="/" className="brand">RPS Arena</a>
           <span className="muted">Tournoi entre stratégies</span>
         </span>
+        {last && (
+          <button type="button" className="link-btn" onClick={() => { setResult(last); setFromRun(false); setPhase("result"); }}>
+            Voir le dernier tournoi →
+          </button>
+        )}
       </header>
 
       <div className="wrap">
@@ -129,9 +212,139 @@ export default function Tournoi() {
             <input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
           </label>
 
-          <button className="primary" style={{ height: 48, fontSize: 16, fontWeight: 700 }} onClick={launch}>Lancer le tournoi</button>
+          <button className="primary" style={{ height: 48, fontSize: 16, fontWeight: 700 }} onClick={() => launch()}>Lancer le tournoi</button>
           {error && <p className="error" role="alert" style={{ margin: 0 }}>{error}</p>}
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>Garde l&apos;onglet ouvert pendant le tournoi : le fermer l&apos;arrête.</p>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function Running({ run, onStop }: { run: Run; onStop: () => void }) {
+  const done = run.games.length;
+  const { rows } = ranking(run.strategies, run.games);
+  const max = Math.max(1, ...rows.map((r) => r.wins));
+  const usage = run.games.reduce((u, g) => ({ input: u.input + g.usage.input, output: u.output + g.usage.output }), { input: 0, output: 0 });
+  const calls = run.games.reduce((n, g) => n + g.calls, 0);
+  const invalid = run.games.reduce((n, g) => n + g.invalid, 0);
+  const est = estimate(run.strategies.length, run.planned);
+  return (
+    <main style={{ maxWidth: 1120 }}>
+      <header className="topbar">
+        <span className="chips" style={{ alignItems: "baseline" }}>
+          <span className="brand">RPS Arena</span>
+          <span className="muted">Tournoi entre stratégies · en cours</span>
+        </span>
+        <button type="button" className="secondary" onClick={onStop}>Arrêter le tournoi</button>
+      </header>
+
+      <section className="card" style={{ gap: 10 }}>
+        <div className="row">
+          <h1 style={{ fontSize: 26 }}>{done < run.planned ? `Parties ${done + 1} à ${Math.min(done + BATCH, run.planned)} / ${run.planned}` : "Fin du tournoi…"}</h1>
+          <span className="muted" style={{ fontSize: 14 }}>{done} terminées</span>
+        </div>
+        <div className="bar"><div style={{ width: `${(done / run.planned) * 100}%` }} /></div>
+        <p className="muted" style={{ margin: 0 }}>Garde cet onglet ouvert : le fermer arrête le tournoi. Les parties terminées restent comptées.</p>
+      </section>
+
+      <div className="wrap">
+        <section className="card grow" style={{ gap: 10 }}>
+          <h2>Classement provisoire <span className="muted" style={{ fontWeight: 400 }}>après {done} parties</span></h2>
+          {rows.map((r) => (
+            <div key={r.id} className="lane">
+              <span className="lane-name">{r.name}</span>
+              <div className="lane-track"><div style={{ width: `${Math.max(2, (r.wins / max) * 100)}%`, background: COLORS[run.strategies.findIndex((s) => s.id === r.id) % COLORS.length] }} /></div>
+              <span className="lane-value"><strong>{r.wins}</strong> victoires</span>
+            </div>
+          ))}
+        </section>
+        <aside className="card side" style={{ flexBasis: 300, gap: 8 }}>
+          <h2>Consommation en direct</h2>
+          <div className="estimate-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <div><strong>{calls}</strong><span>appels sur {est.calls} estimés</span></div>
+            <div><strong>{usd3(costUsd(usage))}</strong><span>sur {usd(est.usd)} estimés</span></div>
+          </div>
+          {invalid > 0 && <div className="muted">{invalid} manches sans coup valide (0 point, comme un joueur absent).</div>}
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+function Result({ s, onNew, onRelaunch }: { s: TournamentSummary; onNew: () => void; onRelaunch?: (games: number) => void }) {
+  const [first, second] = s.rows;
+  const max = Math.max(1, ...s.rows.map((r) => r.wins));
+  const colorOf = (name: string) => COLORS[Math.max(0, s.strategies.findIndex((x) => x.name === name)) % COLORS.length];
+  const v =
+    s.conclusive === null
+      ? { tag: `Arrêté après ${s.played} parties sur ${s.planned}`, bg: "var(--scissors)", title: s.stopReason ?? "Tournoi arrêté", text: "Les parties jouées sont comptées. Verdict non calculé : tournoi incomplet." }
+      : s.conclusive
+        ? { tag: "Concluant", bg: "#d8f0df", title: `${first.name} gagne nettement.`, text: `${first.wins} victoires contre ${second.wins} pour ${second.name}, sur ${s.played} parties. Au moins 2 fois plus de victoires que la deuxième stratégie.` }
+        : { tag: "Pas concluant", bg: "#fcebc8", title: `${first.name} est devant, mais ça peut être de la chance.`, text: `${first.wins} victoires contre ${second.wins} pour ${second.name}, sur ${s.played} parties. Relance avec plus de parties pour trancher.` };
+  const relaunchGames = s.conclusive === false ? MAX_GAMES : s.planned;
+  return (
+    <main style={{ maxWidth: 1120 }}>
+      <header className="topbar">
+        <span className="chips" style={{ alignItems: "baseline" }}>
+          <a href="/" className="brand">RPS Arena</a>
+          <span className="muted">Dernier tournoi · {new Date(s.at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+        </span>
+        <span className="chips">
+          <button type="button" className="secondary" onClick={onNew}>Nouveau tournoi</button>
+          {onRelaunch && (
+            <button type="button" className="primary" onClick={() => onRelaunch(relaunchGames)}>
+              {s.conclusive === false ? `Relancer avec ${MAX_GAMES} parties` : "Relancer les mêmes"}
+            </button>
+          )}
+        </span>
+      </header>
+
+      <section className="verdict" style={{ background: v.bg }}>
+        <div className="eyebrow">{v.tag}</div>
+        <h1>{v.title}</h1>
+        <p>{v.text}</p>
+      </section>
+
+      <div className="wrap">
+        <section className="card grow table-box" style={{ gap: 8 }}>
+          <table>
+            <thead>
+              <tr><th style={{ width: 28 }}>#</th><th>Stratégie</th><th style={{ width: "40%" }}>Parties gagnées</th><th className="num">Points moyens</th></tr>
+            </thead>
+            <tbody>
+              {s.rows.map((r, i) => (
+                <tr key={r.id}>
+                  <td><strong>{i + 1}</strong></td>
+                  <td><strong>{r.name}</strong></td>
+                  <td>
+                    <div className="lane" style={{ gap: 8 }}>
+                      <div className="lane-track" style={{ height: 22 }}><div style={{ width: `${Math.max(2, (r.wins / max) * 100)}%`, background: colorOf(r.name) }} /></div>
+                      <strong style={{ width: 24, textAlign: "right" }}>{r.wins}</strong>
+                    </div>
+                  </td>
+                  <td className="num">{pts(r.avgPoints)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+            {s.ties > 0 ? `${s.ties} partie${s.ties > 1 ? "s" : ""} à égalité en tête, comptée${s.ties > 1 ? "s" : ""} à part. ` : ""}
+            {s.invalid > 0 ? `${s.invalid} manches sans coup valide (0 point).` : ""}
+          </p>
+        </section>
+        <aside className="card side" style={{ flexBasis: 300, gap: 10 }}>
+          <h2>Ce que ça a coûté</h2>
+          <div style={{ fontFamily: "var(--display)", fontSize: 34, lineHeight: 1 }}>{usd3(s.usd)}</div>
+          <div className="estimate-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <div><strong>{s.calls}</strong><span>appels IA</span></div>
+            <div><strong>{duration(s.durationMs)}</strong><span>durée</span></div>
+            <div><strong>{thousands(s.usage.input)}</strong><span>tokens lus</span></div>
+            <div><strong>{thousands(s.usage.output)}</strong><span>tokens écrits</span></div>
+          </div>
+          <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+            Claude Haiku 5.5. Un appel = un agent qui choisit son coup pour une manche. La Console Anthropic peut afficher la dépense avec du retard.
+          </p>
         </aside>
       </div>
     </main>
