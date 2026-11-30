@@ -60,14 +60,20 @@ async function load(ctx: Ctx, code: string) {
   return h ? parse(code, h) : null;
 }
 
-async function addPlayer(ctx: Ctx, code: string, name: string): Promise<Joined> {
+/** Le jeton d'un agent commence par le code de la salle : l'agent n'a qu'un seul identifiant à retenir. */
+export function codeFromToken(token: string): string | null {
+  const m = /^([A-Z]{4})-[0-9a-f]+$/.exec(token);
+  return m ? m[1] : null;
+}
+
+async function addPlayer(ctx: Ctx, code: string, name: string, kind: "human" | "agent" = "human"): Promise<Joined> {
   const playerId = randomId().slice(0, 10);
-  const token = randomId();
+  const token = kind === "agent" ? `${code.toUpperCase()}-${randomId()}` : randomId();
   const now = ctx.now();
   // Numéro d'arrivée atomique : départage deux arrivées à la même milliseconde (ordre = administrateur suivant).
   const seq = await ctx.store.increment(key(code), "seq");
   await ctx.store.set(key(code), {
-    [`p:${playerId}`]: JSON.stringify({ name: name.trim(), joinedAt: seq }),
+    [`p:${playerId}`]: JSON.stringify({ name: name.trim(), joinedAt: seq, kind }),
     [`t:${token}`]: playerId,
     [`s:${playerId}`]: String(now),
   });
@@ -87,7 +93,7 @@ export async function createRoom(ctx: Ctx, name: string): Promise<Joined | Fail>
   return { ok: false, error: "Impossible de créer une salle, réessayez" };
 }
 
-export async function joinRoom(ctx: Ctx, code: string, name: string): Promise<Joined | Fail> {
+export async function joinRoom(ctx: Ctx, code: string, name: string, kind: "human" | "agent" = "human"): Promise<Joined | Fail> {
   const loaded = await load(ctx, code);
   if (!loaded) return { ok: false, error: "Salle introuvable" };
   const now = ctx.now();
@@ -96,11 +102,12 @@ export async function joinRoom(ctx: Ctx, code: string, name: string): Promise<Jo
   // Partie en cours : un joueur parti reprend sa place avec un nouveau jeton (T2b, critère 5).
   const back = reclaimableId(loaded.room, name, now);
   if (back) {
-    const token = randomId();
+    const isAgent = loaded.room.players.find((p) => p.id === back)?.kind === "agent";
+    const token = isAgent ? `${code.toUpperCase()}-${randomId()}` : randomId();
     await ctx.store.set(key(code), { [`t:${token}`]: back, [`s:${back}`]: String(now), [`l:${back}`]: "0" });
     return { ok: true, code: code.toUpperCase(), token, playerId: back };
   }
-  return addPlayer(ctx, code, name);
+  return addPlayer(ctx, code, name, kind);
 }
 
 /** Retrouve la salle et le joueur à partir de son jeton secret. */

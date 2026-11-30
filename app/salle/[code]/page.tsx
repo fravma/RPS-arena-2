@@ -186,7 +186,7 @@ function Lobby({ view, busy, onStart }: { view: PlayerView; busy: boolean; onSta
             {present.map((p, i) => (
               <li key={p.id}>
                 <span className={`avatar ${AVATAR[i % 3]}`} aria-hidden="true">{p.name[0]?.toUpperCase()}</span>
-                {p.name}{p.id === view.meId ? " (vous)" : ""}{p.isAdmin ? " · admin" : ""}
+                {p.name}{p.kind === "agent" && <span className="badge">IA</span>}{p.id === view.meId ? " (vous)" : ""}{p.isAdmin ? " · admin" : ""}
               </li>
             ))}
           </ul>
@@ -254,7 +254,7 @@ function Round(props: { view: PlayerView; busy: boolean; picked: Move | null; se
                 return (
                   <tr key={p.id} className={p.id === view.meId ? "me" : ""}>
                     <td>{i + 1}</td>
-                    <td>{p.name}{p.id === view.meId ? " (vous)" : ""}{!p.present ? " · parti" : ""}</td>
+                    <td>{p.name}{p.kind === "agent" && <span className="badge">IA</span>}{p.id === view.meId ? " (vous)" : ""}{!p.present ? " · parti" : ""}</td>
                     <td>{m ? <span className={`pill ${m}-bg`}>{LABEL[m]}</span> : <span className="muted">pas joué</span>}</td>
                     <td className="num">{formatPoints(result.points[p.id])}</td>
                     <td className="num" style={{ fontWeight: 700 }}>{formatPoints(view.totals[p.id])}</td>
@@ -296,7 +296,7 @@ function Round(props: { view: PlayerView; busy: boolean; picked: Move | null; se
         <ul className="status-list">
           {active.map((p) => (
             <li key={p.id}>
-              <span>{name(p.id)}{p.id === view.meId ? " (vous)" : ""}</span>
+              <span>{name(p.id)}{p.kind === "agent" && <span className="badge">IA</span>}{p.id === view.meId ? " (vous)" : ""}</span>
               <span className={p.hasPlayed ? "played" : "waiting"}>{p.hasPlayed ? "a joué" : p.present ? "en attente" : "parti"}</span>
             </li>
           ))}
@@ -326,7 +326,7 @@ function Final({ view }: { view: PlayerView }) {
             {order.map((p, i) => (
               <tr key={p.id} className={p.id === view.meId ? "me" : ""}>
                 <td>{i + 1}</td>
-                <td>{p.name}{p.id === view.meId ? " (vous)" : ""}{view.winners.includes(p.id) && <span className="badge">Gagnant</span>}</td>
+                <td>{p.name}{p.kind === "agent" && <span className="badge">IA</span>}{p.id === view.meId ? " (vous)" : ""}{view.winners.includes(p.id) && <span className="badge">Gagnant</span>}</td>
                 <td className="num">{formatPoints(view.totals[p.id])}</td>
               </tr>
             ))}

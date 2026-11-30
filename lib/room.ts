@@ -1,12 +1,14 @@
 // Logique d'une salle partagée : fonctions pures, sans Redis ni réseau.
 // Spec : specs/T2a-salle/spec.md
 
-import { scoreRound, totals as sumRounds, winners as topPlayers, type Modifier, type Move, type RoundMoves } from "./engine";
+import { countMoves, scoreRound, totals as sumRounds, winners as topPlayers, type Modifier, type Move, type RoundMoves } from "./engine";
 
 export const MAX_PLAYERS = 10;
 export const MIN_PLAYERS = 2;
 /** Un joueur non vu depuis plus longtemps est considéré parti (critère 9). */
 export const PRESENCE_TIMEOUT_MS = 10_000;
+/** Un agent IA réfléchit ou attend entre deux actions : seuil plus long (décision produit T3). */
+export const AGENT_PRESENCE_TIMEOUT_MS = 60_000;
 /** Lettres du code de salle : sans O, I, L ni U (ambiguës à l'oral ou à l'écrit). */
 export const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ";
 /** Durée d'une manche (décision PM T2b : 10 s, sans réglage). */
@@ -17,6 +19,8 @@ export interface Player {
   name: string;
   /** Ordre d'arrivée (1, 2, 3...). */
   joinedAt: number;
+  /** Humain par défaut ; « agent » pour une IA branchée par le serveur MCP (T3). */
+  kind?: "human" | "agent";
 }
 
 /** Données brutes d'une salle, telles que stockées. */
@@ -68,16 +72,17 @@ const normalize = (name: string) => name.trim().toLowerCase();
 export function isPresent(room: RoomData, playerId: string, now: number): boolean {
   if (room.left[playerId]) return false;
   const seen = room.lastSeen[playerId];
-  return seen !== undefined && now - seen <= PRESENCE_TIMEOUT_MS;
+  const isAgent = room.players.find((p) => p.id === playerId)?.kind === "agent";
+  return seen !== undefined && now - seen <= (isAgent ? AGENT_PRESENCE_TIMEOUT_MS : PRESENCE_TIMEOUT_MS);
 }
 
 export function presentPlayers(room: RoomData, now: number): Player[] {
   return room.players.filter((p) => isPresent(room, p.id, now));
 }
 
-/** Administrateur : le premier joueur présent dans l'ordre d'arrivée. */
+/** Administrateur : le premier joueur humain présent dans l'ordre d'arrivée (jamais un agent, T3). */
 export function adminOf(room: RoomData, now: number): string | null {
-  return presentPlayers(room, now)[0]?.id ?? null;
+  return presentPlayers(room, now).find((p) => p.kind !== "agent")?.id ?? null;
 }
 
 /**
@@ -160,7 +165,9 @@ export interface PlayerView {
   phase: Phase;
   meId: string;
   isAdmin: boolean;
-  players: { id: string; name: string; present: boolean; isAdmin: boolean; hasPlayed: boolean }[];
+  players: { id: string; name: string; kind: "human" | "agent"; present: boolean; isAdmin: boolean; hasPlayed: boolean }[];
+  /** Manches déjà révélées : nombre de coups de chaque type, coup et points du joueur (pour les agents). */
+  history: { round: number; counts: Record<Move, number>; myMove: Move | null; myPoints: number }[];
   /** Index de la manche en cours (0 à 9). */
   round: number;
   modifier: Modifier | null;
@@ -198,6 +205,7 @@ export function viewFor(room: RoomData, meId: string, now: number): PlayerView {
     players: room.players.map((p) => ({
       id: p.id,
       name: p.name,
+      kind: p.kind ?? "human",
       present: isPresent(room, p.id, now),
       isAdmin: admin === p.id,
       hasPlayed: room.started && Boolean(room.moves[moveKey(room.round, p.id)]),
@@ -210,6 +218,12 @@ export function viewFor(room: RoomData, meId: string, now: number): PlayerView {
     result: revealed || room.over ? { moves: roundMoves(room, room.round), points: perRound[room.round] } : null,
     totals,
     winners: room.over ? topPlayers(totals) : [],
+    history: perRound
+      .map((points, r) => {
+        const moves = roundMoves(room, r);
+        return { round: r, counts: countMoves(moves), myMove: moves[meId] ?? null, myPoints: points[meId] ?? 0 };
+      })
+      .filter((h) => h.round < room.round || room.over),
     canStart: canStart(room, meId, now) === null,
     canAdvance: canAdvance(room, meId, now) === null,
   };

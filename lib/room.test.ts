@@ -12,6 +12,8 @@ import {
   canAdvance,
   canPlay,
   isRevealed,
+  isPresent,
+  AGENT_PRESENCE_TIMEOUT_MS,
   reclaimableId,
   ROUND_MS,
   viewFor,
@@ -231,5 +233,32 @@ describe("T2b tâche 2 - reconnexion", () => {
 
   it("Critère 7 - nouveau venu, partie en cours : refusé", () => {
     expect(canJoin(game(), "Inconnu", T0)).toBe("Partie déjà commencée");
+  });
+});
+
+describe("T3 tâche 1 - joueurs agents", () => {
+  it("Un agent reste présent jusqu'à 60 s sans action (un humain : 10 s)", () => {
+    const room = roomWith(["Matthieu", "Bot"]);
+    room.players[1].kind = "agent";
+    const at = T0 + 30_000;
+    expect(isPresent(room, "p1", at)).toBe(true);
+    expect(isPresent(room, "p0", at)).toBe(false);
+    expect(isPresent(room, "p1", T0 + AGENT_PRESENCE_TIMEOUT_MS + 1)).toBe(false);
+  });
+
+  it("Critère 5 - un agent n'est jamais administrateur, même arrivé en premier", () => {
+    const room = roomWith(["Agent", "Matthieu"]);
+    room.players[0].kind = "agent";
+    expect(adminOf(room, T0)).toBe("p1");
+    room.left.p1 = true;
+    expect(adminOf(room, T0)).toBeNull();
+  });
+
+  it("La vue indique le type de chaque joueur et l'historique des manches passées (nombre de coups)", () => {
+    const room = game({ moves: { "0:p0": "paper", "0:p1": "rock", "0:p2": "rock" }, round: 1, deadlines: { 1: T0 + 5000 } });
+    room.players[2].kind = "agent";
+    const v = viewFor(room, "p2", T0);
+    expect(v.players[2].kind).toBe("agent");
+    expect(v.history).toEqual([{ round: 0, counts: { rock: 2, paper: 1, scissors: 0 }, myMove: "rock", myPoints: 0 }]);
   });
 });
