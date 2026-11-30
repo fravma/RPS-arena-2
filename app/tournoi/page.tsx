@@ -74,7 +74,9 @@ export default function Tournoi() {
     if (problem) return setError(problem);
     setError(null);
     const strategies: Strategy[] = drafts.map((d, i) => ({ id: `s${i + 1}`, name: d.name.trim() || `Stratégie ${i + 1}`, skill: d.skill.trim() }));
-    const body = JSON.stringify({ code, strategies: strategies.map(({ name, skill }) => ({ name, skill })) });
+    const payload = { code, strategies: strategies.map(({ name, skill }) => ({ name, skill })) };
+    // Outil de test du critère 9 : /tournoi?panne=credit simule le crédit épuisé après le premier paquet de parties.
+    const simulateCredit = new URLSearchParams(window.location.search).get("panne") === "credit";
     const current: Run = { strategies, planned, games: [], startedAt: Date.now() };
     stopRef.current = false;
     setRun({ ...current });
@@ -89,7 +91,7 @@ export default function Tournoi() {
       const n = Math.min(BATCH, planned - current.games.length);
       const answers = await Promise.all(
         Array.from({ length: n }, () =>
-          fetch("/api/tournament/game", { method: "POST", headers: { "content-type": "application/json" }, body })
+          fetch("/api/tournament/game", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(simulateCredit && current.games.length > 0 ? { ...payload, simulate: "credit" } : payload) })
             .then(async (r) => ({ status: r.status, data: await r.json() }))
             .catch(() => ({ status: 0, data: { ok: false, error: "Erreur réseau" } })),
         ),
