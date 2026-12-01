@@ -35,6 +35,7 @@ export default function Home() {
         <span className="brand">RPS Arena</span>
         <span className="chips">
           <a href="/agents">Faire jouer une IA →</a>
+          <a href="/tournoi">Tournoi entre stratégies →</a>
           <a href="/solo">Jouer en solo →</a>
         </span>
       </header>
